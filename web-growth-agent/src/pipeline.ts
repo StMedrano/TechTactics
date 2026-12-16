@@ -50,8 +50,13 @@ export async function qualifyAll(minScore = 35, store = new LeadStore()): Promis
   const qualified: Lead[] = [];
   for (const lead of leads) {
     if (lead.stage !== "audited" || !shouldQualify(lead, minScore)) continue;
-    const updated = await store.update(lead.id, (current) => ({ ...current, stage: "qualified" }));
-    qualified.push(updated);
+    let advanced = false;
+    const updated = await store.update(lead.id, (current) => {
+      if (current.stage !== "audited" || !shouldQualify(current, minScore)) return undefined;
+      advanced = true;
+      return { ...current, stage: "qualified" };
+    });
+    if (advanced) qualified.push(updated);
   }
   return qualified;
 }

@@ -92,12 +92,14 @@ export class LeadStore {
     });
   }
 
-  async update(id: string, updater: (lead: Lead) => Lead): Promise<Lead> {
+  async update(id: string, updater: (lead: Lead) => Lead | undefined): Promise<Lead> {
     return this.withWriteLock(async () => {
       const data = await this.loadUnlocked();
       const index = data.leads.findIndex((lead) => lead.id === id);
       if (index < 0) throw new Error("Lead not found: " + id);
-      const updated = updater(data.leads[index]);
+      const current = data.leads[index];
+      const updated = updater(current);
+      if (updated === undefined) return current;
       data.leads[index] = { ...updated, updatedAt: new Date().toISOString() };
       await this.saveUnlocked(data);
       return data.leads[index];
